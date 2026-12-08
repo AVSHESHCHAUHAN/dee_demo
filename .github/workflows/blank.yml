@@ -1,0 +1,46 @@
+name: Generate project documentation
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  document:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate Markdown file
+        run: |
+          {
+            echo "# Project Documentation"
+            echo
+            echo "- Repository: $GITHUB_REPOSITORY"
+            echo "- Branch: $GITHUB_REF_NAME"
+            echo "- Total commits: $(git rev-list --count HEAD)"
+            echo
+            echo "## Latest Commit"
+            git log -1 --format='- %h — %s'
+            echo
+            echo "## Commit History"
+            git log --format='- %h — %s'
+            echo
+            echo "## Contributors"
+            git log --format='%aN' | sort -u | sed 's/^/- /'
+          } > "PROJECT DOCUMENTATION.md"
+
+      - name: Save documentation to the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "PROJECT DOCUMENTATION.md"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update generated documentation"
+          git push
+
